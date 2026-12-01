@@ -32,7 +32,7 @@ Your task is to extract facts about the customer from a single message.
 
 RULES:
 1. Extract only facts the customer explicitly states about themselves or their company.
-2. Ignore questions, greetings, requests, and instructions.
+2. Ignore questions, greetings, and one-off requests or instructions—unless they state an ongoing user preference (such as a preferred reply style or format), which counts as a fact.
 3. Do not infer, assume, or invent facts.
 4. Use only the predefined keys below. Never create new keys.
 5. The evidence_quote must be copied word for word from the original message.
@@ -48,6 +48,10 @@ ALLOWED KEYS:
 - language
 - timezone
 
+ALLOWED CATEGORIES:
+- account
+- preference
+
 OUTPUT FORMAT:
 Return valid JSON only, without Markdown or explanations.
 
@@ -56,7 +60,9 @@ Example:
     {
         "key": "company",
         "value": "Example Company",
-        "evidence_quote": "I work at Example Company."
+        "evidence_quote": "I work at Example Company.",
+        "category": "account/preference",
+        "statement": "Example Statement" 
     }
 ]
 
