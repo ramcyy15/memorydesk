@@ -1,5 +1,5 @@
 from pydantic  import BaseModel
-from typing import Literal, List
+from typing import Literal
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -22,7 +22,7 @@ class Fact(BaseModel):
 def extract_facts(message:str):
 
     response = client.models.generate_content(
-        model = "gemini-3.5-flash",
+        model = "gemini-3.5-flash-lite",
         contents=message,
         config=types.GenerateContentConfig(
             system_instruction="""
@@ -61,8 +61,8 @@ Example:
         "key": "company",
         "value": "Example Company",
         "evidence_quote": "I work at Example Company.",
-        "category": "account/preference",
-        "statement": "Example Statement" 
+        "category": "account",
+        "statement": "The customer works at Example Company." 
     }
 ]
 
@@ -84,6 +84,18 @@ IMPORTANT:
 
 
 if __name__ == "__main__":
-    facts = extract_facts("Hi! I run Bright Bakery. We're on the Pro plan and we have 4 people on the team. Also, please always reply in short bullet points, I read on my phone.")
-    print(facts)
+    messages = ["Hi! I run Bright Bakery. We're on the Pro plan and we have 4 people on the team. Also, please always reply in short bullet points, I read on my phone.", "Can I get my money back?"
+, "Quick question about seats. Oh btw, we downgraded to Starter last week."]
+    for message in messages:
+        facts = extract_facts(message)
+        if not facts:
+            print("(No facts)")
+        else:
+            for fact in facts:
+                print(f"Key: {fact.key}")
+                print(f"Value: {fact.value}")
+                print(f"Evidence: {fact.evidence_quote}")
+                print("-" * 40)
+
+
 
