@@ -1,4 +1,5 @@
 from ask import answer_question, supabase
+from memory import extract_facts, save_facts
 
 
 if __name__ == "__main__":
@@ -49,3 +50,6 @@ if __name__ == "__main__":
             "role": "agent",
             "content": agent_message,
         }).execute()
+
+        facts = extract_facts(customer_message) 
+        save_facts(customer_id, message_id, facts)

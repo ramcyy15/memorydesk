@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 import os
+from supabase import create_client, Client
 
 
 
@@ -11,6 +12,11 @@ load_dotenv()
 
 gemini_api_key = os.getenv("GEMINI_API_KEY") 
 client = genai.Client(api_key=gemini_api_key)
+url: str = os.getenv("SUPABASE_URL")
+key: str = os.getenv("SUPABASE_SECRET_KEY")
+supabase: Client = create_client(url, key)
+CHAT_CONFIDENCE = 0.7
+
 
 class Fact(BaseModel):
     category: Literal ["account", "preference"]
@@ -18,6 +24,38 @@ class Fact(BaseModel):
     value: str
     statement: str
     evidence_quote: str
+
+def save_facts(customer_id, message_id, facts):
+    rows = []
+
+    if not facts:
+        return
+    for fact in facts:
+        rows.append({
+            "customer_id": customer_id,
+            "source_message_id": message_id,
+            "category": fact.category,
+            "key": fact.key,
+            "value": fact.value,
+            "statement": fact.statement,
+            "evidence_quote": fact.evidence_quote,
+            "confidence": CHAT_CONFIDENCE
+        })
+
+    data = supabase.table("memories").insert(rows).execute()
+
+    if data.data:
+        print("Success!")
+    else:
+        print("Error")
+
+
+        
+
+        
+
+
+
 
 def extract_facts(message:str):
 
