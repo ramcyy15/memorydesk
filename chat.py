@@ -1,5 +1,5 @@
 from ask import answer_question, supabase
-from memory import extract_facts, save_facts
+from memory import extract_facts, save_facts, load_memories
 
 
 if __name__ == "__main__":
@@ -40,9 +40,10 @@ if __name__ == "__main__":
             "role": "customer",
             "content": customer_message,
         }).execute()
-        message_id = saved.data[0]["id"]  
-
-        agent_message = answer_question(customer_message)
+        message_id = saved.data[0]["id"]
+          
+        load_memo = load_memories(customer_id)
+        agent_message = answer_question(customer_message, load_memo)
         print(agent_message)
 
         supabase.table("messages").insert({

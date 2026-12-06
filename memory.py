@@ -49,6 +49,10 @@ def save_facts(customer_id, message_id, facts):
     else:
         print("Error")
 
+def load_memories(customer_id):
+    response = supabase.table("memories").select("id, key, value, statement").eq("status","active").eq("customer_id", customer_id).execute()
+    rows = response.data
+    return rows
 
         
 
@@ -122,18 +126,19 @@ IMPORTANT:
 
 
 if __name__ == "__main__":
-    messages = ["Hi! I run Bright Bakery. We're on the Pro plan and we have 4 people on the team. Also, please always reply in short bullet points, I read on my phone.", "Can I get my money back?"
-, "Quick question about seats. Oh btw, we downgraded to Starter last week."]
-    for message in messages:
-        facts = extract_facts(message)
-        if not facts:
-            print("(No facts)")
-        else:
-            for fact in facts:
-                print(f"Key: {fact.key}")
-                print(f"Value: {fact.value}")
-                print(f"Evidence: {fact.evidence_quote}")
-                print("-" * 40)
+    print(load_memories(1))
+#     messages = ["Hi! I run Bright Bakery. We're on the Pro plan and we have 4 people on the team. Also, please always reply in short bullet points, I read on my phone.", "Can I get my money back?"
+# , "Quick question about seats. Oh btw, we downgraded to Starter last week."]
+#     for message in messages:
+#         facts = extract_facts(message)
+#         if not facts:
+#             print("(No facts)")
+#         else:
+#             for fact in facts:
+#                 print(f"Key: {fact.key}")
+#                 print(f"Value: {fact.value}")
+#                 print(f"Evidence: {fact.evidence_quote}")
+#                 print("-" * 40)
 
 
 

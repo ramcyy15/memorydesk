@@ -16,8 +16,19 @@ client = genai.Client(api_key=gemini_api_key)
 
 # question = "Do you integrate with Shopify?"
 
-def answer_question(question):
+def answer_question(question, memories=None):
     context = ""
+    memories_block = ""
+    if memories:
+        for memory in memories:
+            memories_block += f"[Memory #{memory["id"]}]\n"
+            memories_block += f"{memory["statement"]}\n"
+            
+    else:
+        memories_block += "(no memories yet)"
+
+
+
     embedding = client.models.embed_content(
         model='gemini-embedding-001',
         contents=question,
@@ -37,8 +48,8 @@ def answer_question(question):
 
 
 
-    content = f"SOURCES:\n{context}\n\nQUESTION:\n{question}"
-    system_prompt = "You are a customer support agent for a product called MemoryDesk, your tone must be professional and friendly. Maintain a friendly and approachable personality, when responding be straightforward and direct to the query.\n\nMANDAORTY RULES:\n1.) Answer only using the information in the SOURCES.\n2.) After every claim, put the label of the source it came from, in square brackets, exactly as written.\n3.) If the SOURCES don't contain the answer, say you don't know. Never guess or use outside knowledge.\n4.)I want the answer in plain text."
+    content = f"CUSTOMER MEMORY:\n{memories_block}\n\nSOURCES:\n{context}\n\nQUESTION:\n{question}"
+    system_prompt = "You are a customer support agent for a product called MemoryDesk, your tone must be professional and friendly. Maintain a friendly and approachable personality, when responding be straightforward and direct to the query.\n\nMANDATORY RULES:\n1.) Answer only using the information in the SOURCES and CUSTOMER MEMORY.\n2.) After every claim, put the label of the source and memory it came from, in square brackets, exactly as written.\n3.) If the SOURCES and CUSTOMER MEMORIES don't contain the answer, say you don't know. Never guess or use outside knowledge.\n4.)I want the answer in plain text, and follow any reply-style preference in CUSTOMER MEMORY. 5.) phrase facts from CUSTOMER MEMORY as things the customer told you, such as 'Since you mentioned…'."
 
     response = client.models.generate_content(
         model = 'gemini-3.5-flash',
