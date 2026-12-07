@@ -30,8 +30,14 @@ def save_facts(customer_id, message_id, facts):
 
     if not facts:
         return
+    conflicts = []
     for fact in facts:
-        rows.append({
+        
+
+        res = supabase.table("memories").select("id,value").eq("customer_id", customer_id).eq("source_message_id", message_id).eq("status", "active").execute()
+
+        if not res.data:
+            rows.append({
             "customer_id": customer_id,
             "source_message_id": message_id,
             "category": fact.category,
@@ -41,6 +47,11 @@ def save_facts(customer_id, message_id, facts):
             "evidence_quote": fact.evidence_quote,
             "confidence": CHAT_CONFIDENCE
         })
+
+        else:
+            pass
+
+
 
     data = supabase.table("memories").insert(rows).execute()
 
