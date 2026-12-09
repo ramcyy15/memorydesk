@@ -32,8 +32,7 @@ def save_facts(customer_id, message_id, facts):
         return
     conflicts = []
     for fact in facts:
-        
-
+        # To Be continue
         res = supabase.table("memories").select("id,value").eq("customer_id", customer_id).eq("source_message_id", message_id).eq("status", "active").execute()
 
         if not res.data:
