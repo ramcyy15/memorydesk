@@ -79,8 +79,6 @@ def save_facts(customer_id, message_id, facts):
     if rows:
         data = supabase.table("memories").insert(rows).execute()
         print("Success!")
-    else:
-        print("Error")
     
     return conflicts
 
