@@ -4,6 +4,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 import os
+from datetime import datetime, timezone
 from supabase import create_client, Client
 
 
@@ -27,13 +28,15 @@ class Fact(BaseModel):
 
 def save_facts(customer_id, message_id, facts):
     rows = []
+    now = datetime.now(timezone.utc).isoformat()
+
 
     if not facts:
-        return
+        return rows
     conflicts = []
     for fact in facts:
         # To Be continue
-        res = supabase.table("memories").select("id,value").eq("customer_id", customer_id).eq("source_message_id", message_id).eq("status", "active").execute()
+        res = supabase.table("memories").select("id,value").eq("customer_id", customer_id).eq("key", fact.key).eq("status", "active").execute()
 
         if not res.data:
             rows.append({
@@ -48,16 +51,39 @@ def save_facts(customer_id, message_id, facts):
         })
 
         else:
-            pass
+            if res.data[0]["value"].strip().lower() == fact.value.strip().lower():
+                supabase.table("memories").update({"last_confirmed_at": now}).eq("id",res.data[0]['id']).execute()
+            else:
+                new_res = supabase.table("memories").insert({
+                    "customer_id": customer_id,
+                    "source_message_id": message_id,
+                    "category": fact.category,
+                    "key": fact.key,
+                    "value": fact.value,
+                    "statement": fact.statement,
+                    "evidence_quote": fact.evidence_quote,
+                    "status": "pending",
+                    "confidence": CHAT_CONFIDENCE,
+                }).execute()
+
+                conflicts.append({
+                    'old_id': res.data[0]["id"],
+                    "new_id": new_res.data[0]["id"],
+                    "category": fact.category,
+                    "key": fact.key,
+                    "existing_value": res.data[0]["value"],
+                    "new_value": fact.value,
+                })
 
 
-
-    data = supabase.table("memories").insert(rows).execute()
-
-    if data.data:
+    if rows:
+        data = supabase.table("memories").insert(rows).execute()
         print("Success!")
     else:
         print("Error")
+    
+    return conflicts
+
 
 def load_memories(customer_id):
     response = supabase.table("memories").select("id, key, value, statement").eq("status","active").eq("customer_id", customer_id).execute()
@@ -136,7 +162,30 @@ IMPORTANT:
 
 
 if __name__ == "__main__":
-    print(load_memories(1))
+    # Phase 5.1 test - uses Supabase only, 0 Gemini calls.
+    # Customer 1 (Ana) and message 1 already exist, so the foreign keys are happy.
+
+    # Test 1 - case C (conflict): Ana has "plan = Pro" active, now says Starter
+    starter = Fact(
+        category="account",
+        key="plan",
+        value="Starter",
+        statement="The customer's company is on the Starter plan.",
+        evidence_quote="we downgraded to Starter",
+    )
+    print("Test 1 (expect 1 conflict):", save_facts(1, 1, [starter]))
+
+    # Test 2 - case B (same value, different spelling): should NOT be a conflict
+    pro_again = Fact(
+        category="account",
+        key="plan",
+        value="pro",
+        statement="The customer's company is on the Pro plan.",
+        evidence_quote="we're on Pro",
+    )
+    print("Test 2 (expect []):", save_facts(1, 1, [pro_again]))
+
+    print("Active memories now:", load_memories(1))
 #     messages = ["Hi! I run Bright Bakery. We're on the Pro plan and we have 4 people on the team. Also, please always reply in short bullet points, I read on my phone.", "Can I get my money back?"
 # , "Quick question about seats. Oh btw, we downgraded to Starter last week."]
 #     for message in messages:
