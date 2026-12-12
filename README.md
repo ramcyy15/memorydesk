@@ -64,11 +64,12 @@ python hello_gemini.py
 ## 🗺️ Roadmap
 
 - [x] **Phase 0**: Project setup
-- [x] **Phase 1**: Connect to Gemini API
-- [ ] **Phase 2**: Supabase database + pgvector
-- [ ] **Phase 3**: Embeddings & memory storage
-- [ ] **Phase 4**: Memory recall in conversations
-- [ ] **Phase 5**: Help desk interface
+- [x] **Phase 1**: Connect to Gemini API (with a no-guessing rule)
+- [x] **Phase 2**: RAG over help docs: chunking, embeddings, Supabase storage, answers with citations
+- [x] **Phase 3**: Memory database design: customers, conversations, messages, memories
+- [x] **Phase 4**: Fact extraction from chats, saved as memories with evidence; agent answers using customer memory
+- [x] **Phase 5**: Conflict detection: new facts that contradict old ones are confirmed, then superseded or rejected
+- [ ] **Phase 6**: *In progress*
 
 ## ⚠️ Note
 

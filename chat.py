@@ -3,6 +3,8 @@ from memory import extract_facts, save_facts, load_memories
 from datetime import datetime, timezone
 
 
+# Proceed to 6th phase
+
 if __name__ == "__main__":
     email = "ana@brightbakery.test"
     found = supabase.table("customers").select("*").eq("email", email).execute()
