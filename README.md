@@ -4,6 +4,7 @@
 
 ### An AI help desk that actually *remembers*.
 
+# TECH STACK
 ![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Gemini](https://img.shields.io/badge/LLM-Google%20Gemini-8E75B2?logo=googlegemini&logoColor=white)
 ![Supabase](https://img.shields.io/badge/DB-Supabase%20%2B%20pgvector-3FCF8E?logo=supabase&logoColor=white)
