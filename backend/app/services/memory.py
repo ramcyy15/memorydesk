@@ -9,7 +9,7 @@ from google.genai import types
 
 from ..clients import get_gemini, get_supabase
 from ..config import get_settings
-from ..exceptions import ConflictStateError, UpstreamError
+from ..exceptions import ConflictStateError, NotFoundError, UpstreamError
 from ..schemas import Fact
 
 logger = logging.getLogger(__name__)
@@ -101,6 +101,24 @@ def load_memories(customer_id: int) -> list[dict]:
     except Exception as exc:
         logger.exception("Failed to load memories")
         raise UpstreamError("Could not load customer memories.") from exc
+    return response.data or []
+
+
+def load_pending_memories(customer_id: int) -> list[dict]:
+    """Return memories awaiting confirmation for a customer, oldest first."""
+    try:
+        response = (
+            get_supabase()
+            .table("memories")
+            .select("*")
+            .eq("status", "pending")
+            .eq("customer_id", customer_id)
+            .order("id")
+            .execute()
+        )
+    except Exception as exc:
+        logger.exception("Failed to load pending memories")
+        raise UpstreamError("Could not load pending customer memories.") from exc
     return response.data or []
 
 
@@ -250,6 +268,151 @@ def save_facts(customer_id: int, message_id: int, facts: list[Fact]) -> list[dic
         raise UpstreamError("Could not save customer memories.") from exc
 
     return conflicts
+
+
+ACCOUNT_KEYS = {"company", "plan", "team_size"}
+
+
+def _category_for_key(key: str) -> str:
+    return "account" if key in ACCOUNT_KEYS else "preference"
+
+
+def _statement_for_key(key: str, value: str) -> str:
+    statements = {
+        "company": f"The customer's company is {value}.",
+        "plan": f"The customer is on the {value} plan.",
+        "team_size": f"The customer's team size is {value}.",
+        "reply_style": f"The customer prefers {value} replies.",
+        "language": f"The customer prefers replies in {value}.",
+        "timezone": f"The customer's timezone is {value}.",
+    }
+    return statements.get(key, f"The customer's {key.replace('_', ' ')} is {value}.")
+
+
+def _ensure_no_pending(customer_id: int) -> None:
+    if count_pending_memories(customer_id) > 0:
+        raise ConflictStateError(
+            "Confirm or reject the pending memory change before editing saved memories."
+        )
+
+
+def add_manual_memory(customer_id: int, key: str, value: str) -> None:
+    """Create a manually entered memory, updating the active value for that key."""
+    _ensure_no_pending(customer_id)
+    supabase = get_supabase()
+    now = datetime.now(timezone.utc).isoformat()
+    clean = value.strip()
+    statement = _statement_for_key(key, clean)
+    try:
+        existing = (
+            supabase.table("memories")
+            .select("id")
+            .eq("customer_id", customer_id)
+            .eq("key", key)
+            .eq("status", "active")
+            .order("last_confirmed_at", desc=True)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if existing:
+            supabase.table("memories").update(
+                {
+                    "category": _category_for_key(key),
+                    "value": clean,
+                    "statement": statement,
+                    "evidence_quote": None,
+                    "last_confirmed_at": now,
+                }
+            ).eq("id", existing[0]["id"]).execute()
+        else:
+            supabase.table("memories").insert(
+                {
+                    "customer_id": customer_id,
+                    "category": _category_for_key(key),
+                    "key": key,
+                    "value": clean,
+                    "statement": statement,
+                    "evidence_quote": None,
+                    "confidence": 1.0,
+                    "status": "active",
+                    "last_confirmed_at": now,
+                }
+            ).execute()
+    except ConflictStateError:
+        raise
+    except Exception as exc:
+        logger.exception("Failed to add manual memory")
+        raise UpstreamError("Could not save the memory.") from exc
+
+
+def update_manual_memory(customer_id: int, memory_id: int, value: str) -> None:
+    """Edit the value of an active memory."""
+    _ensure_no_pending(customer_id)
+    supabase = get_supabase()
+    clean = value.strip()
+    now = datetime.now(timezone.utc).isoformat()
+    try:
+        rows = (
+            supabase.table("memories")
+            .select("id,key,status")
+            .eq("id", memory_id)
+            .eq("customer_id", customer_id)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not rows or rows[0].get("status") != "active":
+            raise NotFoundError("Memory not found.")
+        memory = rows[0]
+        supabase.table("memories").update(
+            {
+                "value": clean,
+                "statement": _statement_for_key(memory["key"], clean),
+                "evidence_quote": None,
+                "last_confirmed_at": now,
+            }
+        ).eq("id", memory_id).execute()
+    except (NotFoundError, ConflictStateError):
+        raise
+    except Exception as exc:
+        logger.exception("Failed to update memory")
+        raise UpstreamError("Could not update the memory.") from exc
+
+
+def delete_memory(customer_id: int, memory_id: int) -> None:
+    """Delete an active memory and clear any superseded references to it."""
+    _ensure_no_pending(customer_id)
+    supabase = get_supabase()
+    try:
+        rows = (
+            supabase.table("memories")
+            .select("id,status")
+            .eq("id", memory_id)
+            .eq("customer_id", customer_id)
+            .limit(1)
+            .execute()
+            .data
+            or []
+        )
+        if not rows or rows[0].get("status") != "active":
+            raise NotFoundError("Memory not found.")
+        try:
+            supabase.table("memories").update({"superseded_by": None}).eq(
+                "superseded_by", memory_id
+            ).eq("customer_id", customer_id).execute()
+        except Exception:
+            logger.warning("Could not clear superseded_by references", exc_info=True)
+        supabase.table("memories").delete().eq("id", memory_id).eq(
+            "customer_id", customer_id
+        ).execute()
+    except (NotFoundError, ConflictStateError):
+        raise
+    except Exception as exc:
+        logger.exception("Failed to delete memory")
+        raise UpstreamError("Could not delete the memory.") from exc
 
 
 def resolve_conflict(customer_id: int, memory_id: int, accepted: bool) -> dict:

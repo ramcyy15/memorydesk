@@ -165,9 +165,12 @@ Open http://localhost:3000. Use any fake email, or the demo customer `ana@bright
 |---|---|---|
 | `GET` | `/api/health` | Liveness + Supabase probe |
 | `POST` | `/api/sessions` | `{email, name?}` → find/create customer + new conversation snapshot |
-| `GET` | `/api/conversations/{id}` | Full snapshot (messages, active memories, pending conflicts) |
+| `GET` | `/api/conversations/{id}` | Full snapshot (messages, active + pending memories, pending conflicts) |
 | `POST` | `/api/conversations/{id}/messages` | `{content}` → snapshot with answer or pending conflicts |
 | `POST` | `/api/conversations/{id}/answer` | Retry a pending reply after a transient failure |
+| `POST` | `/api/conversations/{id}/memories` | `{key, value}` → add/update a memory manually |
+| `PATCH` | `/api/conversations/{id}/memories/{memory_id}` | `{value}` → edit an active memory |
+| `DELETE` | `/api/conversations/{id}/memories/{memory_id}` | Delete an active memory |
 | `POST` | `/api/conflicts/{memory_id}/resolve` | `{conversation_id, accepted}` → updated snapshot |
 | `POST` | `/api/admin/ingest` | Re-index help docs; requires `X-Admin-Key: $ADMIN_API_KEY` |
 
@@ -179,6 +182,7 @@ A **snapshot** has the shape:
   "conversation": { "id": 12, "customer_id": 1, "pending_turn_message_id": null },
   "messages": [{ "id": 5, "role": "agent", "content": "...", "sources": [] }],
   "memories": [{ "id": 3, "key": "plan", "value": "Pro", "status": "active" }],
+  "pending_memories": [],
   "pending_conflicts": [],
   "notice": null
 }
@@ -202,7 +206,7 @@ Full instructions, env-var tables, verification steps, and troubleshooting are i
 
 ## Design
 
-The UI is a quiet **black-and-white** workspace with a light gray canvas, white rounded cards, a single sans-serif typeface, filled gray inputs, and solid black primary buttons. Pages use plain text labels, inline citations, and a two-value comparison panel for memory conflicts. There are no gradients, borders, dividers, shadows, badges, pills, italics, uppercase labels, monospace fonts, or emoji.
+The UI is a quiet **black-and-white** workspace with a cool gray canvas (`#f3f4f6`), crisp white panels with hairline borders (`#e5e7eb`) and soft shadows, a single sans-serif typeface, and solid black primary buttons. Memory cards support inline add/edit/delete, a compact two-column grid for short facts, category icons, and an amber "Needs review" state for pending changes. Customer messages sit in right-aligned bubbles, agent messages in left-aligned bubbles, with a skeleton loader while replies are drafted and a send-icon composer. The sources panel shows cited docs plus the indexed knowledge base. The navbar keeps only actions (New conversation, Leave desk, `?`). There are no gradients, italics, monospace fonts, or emoji.
 
 A `?` button at the end of the navbar opens an accessible help modal (native `<dialog>`, focus trap, Escape/backdrop/button dismissal, focus restored to the trigger) with a short explanation and "Try it" steps.
 

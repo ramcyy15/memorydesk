@@ -16,12 +16,16 @@ from ..schemas import (
     SourceRef,
 )
 from .memory import (
+    add_manual_memory,
     count_pending_memories,
+    delete_memory as delete_saved_memory,
     extract_facts,
     get_pending_conflicts,
     load_memories,
+    load_pending_memories,
     resolve_conflict as resolve_memory_conflict,
     save_facts,
+    update_manual_memory,
 )
 from .rag import answer_question
 
@@ -95,6 +99,7 @@ def _snapshot(conversation_id: int, notice: str | None = None) -> SnapshotOut:
             or []
         )
         memories = load_memories(conversation["customer_id"])
+        pending_memories = load_pending_memories(conversation["customer_id"])
         conflicts = get_pending_conflicts(conversation["customer_id"])
     except (NotFoundError, UpstreamError):
         raise
@@ -124,6 +129,9 @@ def _snapshot(conversation_id: int, notice: str | None = None) -> SnapshotOut:
         conversation=ConversationOut.model_validate(conversation),
         messages=messages,
         memories=[MemoryOut.model_validate(memory) for memory in memories],
+        pending_memories=[
+            MemoryOut.model_validate(memory) for memory in pending_memories
+        ],
         pending_conflicts=[ConflictOut.model_validate(item) for item in conflicts],
         notice=notice,
     )
@@ -347,6 +355,26 @@ def resolve_conflict_route(
                 ).eq("id", conversation_id).execute()
 
     return _snapshot(conversation_id, notice=notice)
+
+
+def add_memory_route(conversation_id: int, key: str, value: str) -> SnapshotOut:
+    conversation = _get_conversation(conversation_id)
+    add_manual_memory(conversation["customer_id"], key, value)
+    return _snapshot(conversation_id)
+
+
+def update_memory_route(
+    conversation_id: int, memory_id: int, value: str
+) -> SnapshotOut:
+    conversation = _get_conversation(conversation_id)
+    update_manual_memory(conversation["customer_id"], memory_id, value)
+    return _snapshot(conversation_id)
+
+
+def delete_memory_route(conversation_id: int, memory_id: int) -> SnapshotOut:
+    conversation = _get_conversation(conversation_id)
+    delete_saved_memory(conversation["customer_id"], memory_id)
+    return _snapshot(conversation_id)
 
 
 def retry_answer(conversation_id: int) -> SnapshotOut:

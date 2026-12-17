@@ -32,6 +32,11 @@ create table if not exists doc_chunks (
 create index if not exists doc_chunks_embedding_idx
   on doc_chunks using hnsw (embedding vector_cosine_ops);
 
+-- Remove any older version of the search function so the new parameter names
+-- and defaults can be applied without creating an ambiguous overload.
+drop function if exists match_doc_chunks(vector, int);
+drop function if exists match_doc_chunks(int, vector);
+
 create or replace function match_doc_chunks(
   query_embedding vector(768),
   match_count int default 3

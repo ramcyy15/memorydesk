@@ -1,19 +1,22 @@
 # Design Notes
 
-The interface follows the supplied reference: a light warm-gray canvas, white rounded cards with generous padding, filled gray inputs, solid black primary buttons, and a single sans-serif typeface. It is intentionally quiet and functional rather than decorative.
+The interface is a quiet **black-and-white** workspace with structured depth: a cool gray canvas, crisp white panels with hairline borders and soft shadows, chat bubbles, and a single sans-serif typeface. It stays functional rather than decorative while giving each column clear hierarchy.
 
 ## Direction
 
 | Aspect | Choice |
 |---|---|
-| Canvas | Solid `#f4f4f2` |
-| Cards | Solid `#ffffff`, radius 16px, no border, no shadow |
-| Filled areas | Solid `#efefec` for inputs, memory items, source items, agent replies, conflict cards |
-| Text | Solid `#111111` primary, `#5f5f5b` secondary |
-| Controls | Solid `#111111` primary buttons, radius 10px; filled `#efefec` secondary buttons |
+| Canvas | Solid `#f3f4f6` |
+| Cards | Solid `#ffffff`, radius 16px, 1px `#e5e7eb` border, soft shadow |
+| Tinted surfaces | `#f9fafb` sidebar and message surfaces; `#f3f4f6` for filled areas |
+| Memory cards | White cards with 1px `#e5e7eb` borders inside the tinted left sidebar; compact two-column grid for short facts; amber "Needs review" badge for pending changes |
+| Text | Solid `#111111` primary, `#6b7280` secondary |
+| Controls | Solid `#111111` primary buttons, radius 10px; bordered white send button inside the composer; focus rings on inputs |
+| Conversation | Right-aligned black customer bubbles, left-aligned tinted agent bubbles with borders; role and time/status attached to each message; animated skeleton loader while working |
+| Sources | Cited sections plus a persistent knowledge-base list; centered icon empty state before the first reply |
 | Type | Geist, one sans family, normal tracking |
 | Logo | Black line-art desk lamp, book, and brain mark in the navbar and as the favicon; web versions are optimized from `frontend/assets/LOGO.png` |
-| Layout | Three white cards on gray: memory sidebar, conversation, sources. Onboarding is two cards side by side. |
+| Layout | Three structured panels on the cool gray canvas: tinted memory sidebar, white conversation card, white sources card. The navbar shows actions only; the customer email lives in the sidebar. Onboarding is one centered session card. |
 
 ## AI slop indicators removed
 
@@ -23,8 +26,8 @@ The interface follows the supplied reference: a light warm-gray canvas, white ro
 4. **Negative kerning** — all headings use normal tracking.
 5. **Over-the-top detailed UI** — removed legend sections, method explanations, similarity scores, source indices, chunk numbers, conversation IDs, and extra meta rows.
 6. **Overusing dividers** — no rules or divider lines; spacing and soft filled surfaces group content.
-7. **Color shades & opacities** — five solid tokens only; no alpha, no `opacity`, no extra grays.
-8. **Containers with borders** — no card, input, button, or conflict borders.
+7. **Color shades & opacities** — restrained neutral tokens plus a single amber state for pending memory changes; no gradients or decorative color.
+8. **Decorative containers** — borders are limited to hairline structural strokes (`#e5e7eb`) and input focus states; no ornamental frames or nested boxes.
 9. **Overly detailed diagrams** — no process diagrams or ASCII diagrams in the UI.
 10. **Verbose, redundant text** — short single-line explanations; no marketing copy.
 11. **Code breadcrumbs** — sources show a heading and file name only, without `#chunk` fragments.
@@ -62,7 +65,9 @@ Applied behavior:
 - **Onboarding**: one centered session card with the email/name form and demo email shortcut.
 - **Help**: accessible modal holding the product explanation, capabilities, and Try it steps.
 - **Empty conversation**: a short heading and four sample questions as filled rows.
-- **Working**: a single muted status line describing the current step.
+- **Working**: a left-aligned skeleton bubble with pulsing dots, skeleton lines, and a status label attached to the conversation.
+- **Memory panel**: compact fact cards showing a category icon, capitalized field label, value, subtle quote, confirmed date, and hover/focus edit and delete controls. Add memory opens an inline form; pending memories show an amber "Needs review" badge with Approve and Dismiss.
+- **Sources**: centered icon empty state before the first answer, then cited sections; the indexed knowledge-base docs stay visible below.
 - **Conflict confirmation**: a filled panel inside the conversation card with two white value tiles (old vs. new), the verbatim quote, a one-line explanation, and two solid buttons. The composer locks with a clear placeholder while a confirmation is open.
 - **Failure**: an inverted bar with Dismiss; reply failures keep the message and offer Retry; fact-extraction failures still answer using existing memory with a notice.
-- **Mobile**: cards stack with the conversation first, a sticky composer, and full-width conflict buttons. Memory and sources follow below.
+- **Mobile**: panels stack with the conversation first, a sticky composer, and full-width conflict buttons. Memory and sources follow below; touch devices keep memory card actions visible.

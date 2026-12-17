@@ -16,6 +16,14 @@ export type Message = {
   sources?: SourceRef[] | null;
 };
 
+export type MemoryKey =
+  | "company"
+  | "plan"
+  | "team_size"
+  | "reply_style"
+  | "language"
+  | "timezone";
+
 export type Memory = {
   id: number;
   customer_id: number;
@@ -61,6 +69,7 @@ export type Snapshot = {
   conversation: Conversation;
   messages: Message[];
   memories: Memory[];
+  pending_memories?: Memory[];
   pending_conflicts: Conflict[];
   notice?: string | null;
 };
@@ -187,4 +196,41 @@ export function retryAnswer(conversationId: number): Promise<Snapshot> {
   return request<Snapshot>(`/api/conversations/${conversationId}/answer`, {
     method: "POST",
   });
+}
+
+export function addMemory(
+  conversationId: number,
+  key: MemoryKey,
+  value: string,
+): Promise<Snapshot> {
+  return request<Snapshot>(`/api/conversations/${conversationId}/memories`, {
+    method: "POST",
+    body: JSON.stringify({ key, value }),
+  });
+}
+
+export function updateMemory(
+  conversationId: number,
+  memoryId: number,
+  value: string,
+): Promise<Snapshot> {
+  return request<Snapshot>(
+    `/api/conversations/${conversationId}/memories/${memoryId}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ value }),
+    },
+  );
+}
+
+export function deleteMemory(
+  conversationId: number,
+  memoryId: number,
+): Promise<Snapshot> {
+  return request<Snapshot>(
+    `/api/conversations/${conversationId}/memories/${memoryId}`,
+    {
+      method: "DELETE",
+    },
+  );
 }

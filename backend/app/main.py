@@ -14,7 +14,7 @@ from fastapi.responses import JSONResponse
 
 from .config import get_settings
 from .exceptions import ConflictStateError, NotFoundError, UpstreamError
-from .routes import admin, chat, health, sessions
+from .routes import admin, chat, health, memories, sessions
 
 logging.basicConfig(
     level=logging.INFO,
@@ -55,7 +55,7 @@ def create_app() -> FastAPI:
             CORSMiddleware,
             allow_origins=list(settings.cors_origins),
             allow_origin_regex=settings.cors_origin_regex or None,
-            allow_methods=["GET", "POST", "OPTIONS"],
+            allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
             allow_headers=["Content-Type", "X-Admin-Key"],
             allow_credentials=False,
         )
@@ -115,6 +115,7 @@ def create_app() -> FastAPI:
     app.include_router(health.router)
     app.include_router(sessions.router)
     app.include_router(chat.router)
+    app.include_router(memories.router)
     app.include_router(admin.router)
 
     @app.get("/", include_in_schema=False)

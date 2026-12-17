@@ -12,7 +12,14 @@ const SUGGESTIONS = [
   "Do you integrate with Shopify?",
 ];
 
-type BusyState = "session" | "sending" | "resolving" | "retrying" | "restoring" | null;
+type BusyState =
+  | "session"
+  | "sending"
+  | "resolving"
+  | "retrying"
+  | "restoring"
+  | "memory"
+  | null;
 
 type Props = {
   messages: MessageType[];
@@ -52,7 +59,7 @@ export function Transcript({
       ? "Saving confirmation and drafting a reply…"
       : busy === "retrying"
         ? "Retrying the reply…"
-        : "Reading docs and memory…";
+        : "Searching help docs and saved memory…";
 
   return (
     <>
@@ -105,7 +112,19 @@ export function Transcript({
 
           {working ? (
             <div className="thinking" role="status" aria-live="polite">
-              {workingLabel}
+              <div className="thinking-head">
+                <span className="thinking-dots" aria-hidden="true">
+                  <span />
+                  <span />
+                  <span />
+                </span>
+                <span>{workingLabel}</span>
+              </div>
+              <div className="thinking-lines" aria-hidden="true">
+                <span className="thinking-line" />
+                <span className="thinking-line thinking-line--mid" />
+                <span className="thinking-line thinking-line--short" />
+              </div>
             </div>
           ) : null}
 
@@ -124,7 +143,7 @@ export function Transcript({
                       id={`conflict-title-${conflict.memory_id}`}
                       className="conflict-title"
                     >
-                      Is your {keyLabel} {conflict.new_value} now?
+                      Is your {keyLabel.toLowerCase()} {conflict.new_value} now?
                     </h3>
 
                     <dl className="conflict-compare">

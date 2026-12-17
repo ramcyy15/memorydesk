@@ -11,16 +11,24 @@ export function Message({
 }) {
   const isCustomer = message.role === "customer";
   return (
-    <article className={`msg ${isCustomer ? "msg--customer" : "msg--agent"}`}>
-      <header className="msg-head">
-        <span className="msg-role">
-          {isCustomer ? "Customer" : "MemoryDesk"}
-        </span>
-        <span className="msg-meta">
-          {pending ? "Sending…" : formatTime(message.created_at)}
-        </span>
-      </header>
-      <MessageBody content={message.content} />
+    <article
+      className={`msg ${isCustomer ? "msg--customer" : "msg--agent"}${
+        pending ? " msg--pending" : ""
+      }`}
+    >
+      <div className="msg-block">
+        <header className="msg-head">
+          <span className="msg-role">
+            {isCustomer ? "Customer" : "MemoryDesk"}
+          </span>
+          <span className="msg-meta">
+            {pending ? "Sending…" : formatTime(message.created_at)}
+          </span>
+        </header>
+        <div className="msg-bubble">
+          <MessageBody content={message.content} />
+        </div>
+      </div>
     </article>
   );
 }

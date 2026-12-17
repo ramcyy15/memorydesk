@@ -10,10 +10,14 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 EMAIL_PATTERN = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
 
+MemoryKey = Literal[
+    "company", "plan", "team_size", "reply_style", "language", "timezone"
+]
+
 
 class Fact(BaseModel):
     category: Literal["account", "preference"]
-    key: Literal["company", "plan", "team_size", "reply_style", "language", "timezone"]
+    key: MemoryKey
     value: str
     statement: str
     evidence_quote: str
@@ -110,8 +114,34 @@ class SnapshotOut(BaseModel):
     conversation: ConversationOut
     messages: list[MessageOut]
     memories: list[MemoryOut]
+    pending_memories: list[MemoryOut] = Field(default_factory=list)
     pending_conflicts: list[ConflictOut]
     notice: str | None = None
+
+
+class MemoryCreate(BaseModel):
+    key: MemoryKey
+    value: str = Field(min_length=1, max_length=200)
+
+    @field_validator("value")
+    @classmethod
+    def strip_value(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Memory value cannot be empty.")
+        return cleaned
+
+
+class MemoryUpdate(BaseModel):
+    value: str = Field(min_length=1, max_length=200)
+
+    @field_validator("value")
+    @classmethod
+    def strip_value(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Memory value cannot be empty.")
+        return cleaned
 
 
 class MessageCreate(BaseModel):

@@ -4,11 +4,15 @@ import Image from "next/image";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import {
   ApiError,
+  addMemory,
   createSession,
+  deleteMemory,
   getConversation,
   resolveConflict,
   retryAnswer,
   sendMessage,
+  updateMemory,
+  type MemoryKey,
   type Snapshot,
 } from "@/lib/api";
 import { Composer } from "./Composer";
@@ -20,7 +24,14 @@ import { Transcript } from "./Transcript";
 
 const STORAGE_KEY = "memorydesk.conversation.v1";
 
-type BusyState = "session" | "sending" | "resolving" | "retrying" | "restoring" | null;
+type BusyState =
+  | "session"
+  | "sending"
+  | "resolving"
+  | "retrying"
+  | "restoring"
+  | "memory"
+  | null;
 
 function errorMessage(error: unknown): string {
   if (error instanceof ApiError) return error.message;
@@ -64,7 +75,6 @@ function Masthead({
       <div className="masthead-actions">
         {snapshot ? (
           <>
-            <span className="masthead-customer">{snapshot.customer.email}</span>
             <button
               type="button"
               className="text-link"
@@ -82,9 +92,7 @@ function Masthead({
               Leave desk
             </button>
           </>
-        ) : (
-          <span className="masthead-customer">Demo data only</span>
-        )}
+        ) : null}
         <button
           ref={helpButtonRef}
           type="button"
@@ -255,6 +263,60 @@ export default function DeskApp() {
     }
   }
 
+  async function handleAddMemory(
+    key: MemoryKey,
+    value: string,
+  ): Promise<boolean> {
+    if (!snapshot || busy) return false;
+    setBusy("memory");
+    setError(null);
+    try {
+      const next = await addMemory(snapshot.conversation.id, key, value);
+      setSnapshot(next);
+      return true;
+    } catch (err) {
+      setError(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleUpdateMemory(
+    memoryId: number,
+    value: string,
+  ): Promise<boolean> {
+    if (!snapshot || busy) return false;
+    setBusy("memory");
+    setError(null);
+    try {
+      const next = await updateMemory(snapshot.conversation.id, memoryId, value);
+      setSnapshot(next);
+      return true;
+    } catch (err) {
+      setError(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  async function handleDeleteMemory(memoryId: number): Promise<boolean> {
+    if (!snapshot || busy) return false;
+    setBusy("memory");
+    setError(null);
+    try {
+      const next = await deleteMemory(snapshot.conversation.id, memoryId);
+      setSnapshot(next);
+      return true;
+    } catch (err) {
+      setError(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(null);
+    }
+  }
+
   const hasConflicts = snapshot ? snapshot.pending_conflicts.length > 0 : false;
   const hasPendingTurn = snapshot
     ? Boolean(snapshot.conversation.pending_turn_message_id)
@@ -297,6 +359,12 @@ export default function DeskApp() {
           <MemoryPanel
             customer={snapshot.customer}
             memories={snapshot.memories}
+            pendingMemories={snapshot.pending_memories ?? []}
+            busy={busy !== null}
+            onAdd={handleAddMemory}
+            onEdit={handleUpdateMemory}
+            onDelete={handleDeleteMemory}
+            onResolve={handleResolve}
           />
 
           <section className="card transcript-panel" aria-label="Conversation">

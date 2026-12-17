@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type FormEvent, type KeyboardEvent } from "react";
+import { SendIcon } from "./icons";
 
 type Props = {
   draft: string;
@@ -50,12 +51,14 @@ export function Composer({
     }
   }
 
+  const blocked = disabled || busy;
+
   return (
     <form className="composer" onSubmit={handleSubmit}>
       <label className="sr-only" htmlFor="composer-input">
         Message the support desk
       </label>
-      <div className="composer-row">
+      <div className="composer-box">
         <textarea
           id="composer-input"
           ref={textareaRef}
@@ -65,15 +68,25 @@ export function Composer({
           onChange={(event) => onDraftChange(event.target.value)}
           onKeyDown={handleKeyDown}
           placeholder={placeholder}
-          disabled={disabled || busy}
+          disabled={blocked}
           aria-describedby="composer-hint"
         />
         <button
           type="submit"
-          className="btn btn--primary composer-send"
-          disabled={disabled || busy || draft.trim().length === 0}
+          className="composer-send"
+          disabled={blocked || draft.trim().length === 0}
+          aria-label={busy ? "Sending message" : "Send message"}
+          title="Send message"
         >
-          {busy ? "Sending…" : "Send"}
+          {busy ? (
+            <span className="composer-send-dots" aria-hidden="true">
+              <span />
+              <span />
+              <span />
+            </span>
+          ) : (
+            <SendIcon width={18} height={18} />
+          )}
         </button>
       </div>
       <div className="composer-foot">
