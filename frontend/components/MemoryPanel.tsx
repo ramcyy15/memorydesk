@@ -212,7 +212,7 @@ export function MemoryPanel({
               </button>
               <button
                 type="button"
-                className="btn btn--secondary btn--tiny"
+                className="btn btn--quiet btn--tiny"
                 onClick={() => {
                   setAdding(false);
                   setAddValue("");
@@ -267,7 +267,7 @@ export function MemoryPanel({
                     </button>
                     <button
                       type="button"
-                      className="btn btn--secondary btn--tiny"
+                      className="btn btn--quiet btn--tiny"
                       onClick={() => onResolve(memory.id, false)}
                       disabled={busy}
                     >
@@ -289,9 +289,7 @@ export function MemoryPanel({
               return (
                 <li
                   key={memory.id}
-                  className={`memory-item${compact ? " memory-item--compact" : ""}${
-                    editing || deleting ? " memory-item--expanded" : ""
-                  }`}
+                  className={`memory-item${compact ? " memory-item--compact" : ""}`}
                 >
                   {editing ? (
                     <form
@@ -327,7 +325,7 @@ export function MemoryPanel({
                         </button>
                         <button
                           type="button"
-                          className="btn btn--secondary btn--tiny"
+                          className="btn btn--quiet btn--tiny"
                           onClick={() => {
                             setEditingId(null);
                             setEditValue("");
@@ -354,7 +352,7 @@ export function MemoryPanel({
                         </button>
                         <button
                           type="button"
-                          className="btn btn--secondary btn--tiny"
+                          className="btn btn--quiet btn--tiny"
                           onClick={() => setDeletingId(null)}
                           disabled={formBusy}
                         >
@@ -370,6 +368,11 @@ export function MemoryPanel({
                             <KeyIcon keyName={memory.key} />
                           </span>
                           <span className="memory-label">{label}</span>
+                          {compact ? (
+                            <span className="memory-inline-value">
+                              {memory.value}
+                            </span>
+                          ) : null}
                         </span>
                       </div>
                       <div className="memory-actions">
@@ -394,7 +397,9 @@ export function MemoryPanel({
                           <TrashIcon width={13} height={13} />
                         </button>
                       </div>
-                      <p className="memory-value">{memory.value}</p>
+                      {compact ? null : (
+                        <p className="memory-value">{memory.value}</p>
+                      )}
                       {memory.evidence_quote ? (
                         <p className="memory-quote" title={memory.evidence_quote}>
                           “{memory.evidence_quote}”

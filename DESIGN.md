@@ -9,7 +9,7 @@ The interface is a quiet **black-and-white** workspace with structured depth: a 
 | Canvas | Solid `#f3f4f6` |
 | Cards | Solid `#ffffff`, radius 16px, 1px `#e5e7eb` border, soft shadow |
 | Tinted surfaces | `#f9fafb` sidebar and message surfaces; `#f3f4f6` for filled areas |
-| Memory cards | White cards with 1px `#e5e7eb` borders inside the tinted left sidebar; compact two-column grid for short facts; amber "Needs review" badge for pending changes |
+| Memory cards | Full-width white cards with 1px `#e5e7eb` borders inside the tinted left sidebar, so every left and right edge aligns; short facts use a compact inline value row; amber "Needs review" badge for pending changes |
 | Text | Solid `#111111` primary, `#6b7280` secondary |
 | Controls | Solid `#111111` primary buttons, radius 10px; bordered white send button inside the composer; focus rings on inputs |
 | Conversation | Right-aligned black customer bubbles, left-aligned tinted agent bubbles with borders; role and time/status attached to each message; animated skeleton loader while working |
